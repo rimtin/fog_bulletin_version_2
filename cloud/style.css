@@ -93,6 +93,26 @@ table{ width:100%; border-collapse:separate; border-spacing:0; table-layout:fixe
 .map-card{ padding:10px; border-radius:12px; background:#fff; border:1px solid #e6e6e6; margin:12px 0 18px; }
 .map-card h4{ margin:6px 0 10px; font-weight:700; font-size:15px; color:#000; }
 
+/* Maps: keep natural aspect ratio and centre them in the card */
+.map-card svg{
+  display:block;
+  width:100%;
+  height:auto;
+  max-width:860px;
+  margin:0 auto;
+}
+.page-break-avoid{ break-inside:avoid; page-break-inside:avoid; }
+
+/* Classification table: align headers and cells the same way */
+.cloud-table th, .cloud-table td{
+  text-align:center;
+  vertical-align:middle;
+  padding:6px 10px;
+  font-size:14px;
+}
+.cloud-table th{ font-weight:800; }
+.cloud-note{ margin:10px 4px 0; font-size:14px; }
+
 /* ---------- Notes / dialog ---------- */
 .notes-box{
   width:100%;
@@ -226,3 +246,18 @@ body.pdf-mode .container{
   margin: 0 !important;
   padding: 0 16px !important;
 }
+
+
+/* ---------- PDF alignment fixes ---------- */
+/* Title centred: the Download button is removed from the PDF copy */
+body.pdf-mode .header{ padding-right:0 !important; }
+body.pdf-mode .header .actions{ display:none !important; }
+
+/* Straight, evenly joined table borders (separate borders misalign in canvas capture) */
+body.pdf-mode .data-table{
+  border-collapse:collapse !important;
+  border-radius:0 !important;
+  outline:none !important;
+}
+body.pdf-mode .map-card{ break-inside:avoid; page-break-inside:avoid; }
+body.pdf-mode .map-card svg{ margin:0 auto !important; }
