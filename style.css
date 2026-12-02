@@ -79,6 +79,16 @@ table{ width:100%; border-collapse:separate; border-spacing:0; table-layout:fixe
 .data-table thead tr>*{ border-top:3px solid #000; }
 .data-table tr>*:first-child{ border-left:3px solid #000; }
 
+/* ---------- Day 1 / Day 2 dropdowns ---------- */
+.data-table select.select-clean{
+  font-size:16px;
+  font-weight:600;
+  padding:6px 8px;
+  width:100%;
+  max-width:240px;
+  cursor:pointer;
+}
+
 /* ---------- Map cards ---------- */
 .map-card{ padding:10px; border-radius:12px; background:#fff; border:1px solid #e6e6e6; margin:12px 0 18px; }
 .map-card h4{ margin:6px 0 10px; font-weight:700; font-size:15px; color:#000; }
@@ -132,6 +142,7 @@ table{ width:100%; border-collapse:separate; border-spacing:0; table-layout:fixe
   .table-wrap{ overflow:visible !important; }
   table{ width:100% !important; min-width:0 !important; table-layout:auto !important; }
   .data-table th, .data-table td{ padding:8px 10px; font-size:12.5px; }
+  .data-table select.select-clean{ font-size:14px; }
   .data-table tr{ break-inside:avoid; page-break-inside:avoid; }
 
   /* ✅ Correct ID */
