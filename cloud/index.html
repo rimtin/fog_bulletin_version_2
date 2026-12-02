@@ -162,12 +162,12 @@
     <section id="page2" class="print-page">
       <div class="map-card page-break-avoid">
         <h4>Map 1 – Projection of Division Weather Forecast (Day 1)</h4>
-        <svg id="indiaMapDay1" viewBox="0 0 860 580" width="100%" height="420"></svg>
+        <svg id="indiaMapDay1" viewBox="0 0 860 580"></svg>
       </div>
 
       <div class="map-card page-break-avoid">
         <h4>Map 2 – Projection of Division Weather Forecast (Day 2)</h4>
-        <svg id="indiaMapDay2" viewBox="0 0 860 580" width="100%" height="420"></svg>
+        <svg id="indiaMapDay2" viewBox="0 0 860 580"></svg>
       </div>
     </section>
 
@@ -215,6 +215,19 @@
       // Remove any script/style nodes if they ever got inside by mistake
       clone.querySelectorAll("script, style").forEach(n => n.remove());
 
+      // Fixed A4-width layout so left and right margins are equal
+      clone.style.cssText += ";width:794px;max-width:794px;margin:0;padding:0 14px;box-sizing:border-box;";
+
+      // The Download button does not belong in the PDF
+      clone.querySelectorAll(".screen-only, button").forEach(n => n.remove());
+
+      // Maps: explicit size at their natural aspect ratio, centred
+      clone.querySelectorAll(".map-card svg").forEach(svg => {
+        svg.setAttribute("width", "720");
+        svg.setAttribute("height", String(Math.round(720 * 580 / 860)));
+        svg.style.cssText += ";display:block;margin:0 auto;";
+      });
+
       // Replace selects with pills in the clone so selections show in PDF
       clone.querySelectorAll("select").forEach(sel => {
         const pill = document.createElement("div");
@@ -250,10 +263,11 @@
           y: 0,
           scrollX: 0,
           scrollY: 0,
+          width: 794,
           windowWidth: 794
         },
         jsPDF: { unit: "in", format: "a4", orientation: "portrait", compress: true },
-        pagebreak: { mode: ["css", "legacy"] }
+        pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".map-card", ".card h3", "#notes-print-card"] }
       };
 
       html2pdf().set(opt).from(clone).save()
