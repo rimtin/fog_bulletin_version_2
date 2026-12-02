@@ -134,6 +134,10 @@ function colorizeSelect(sel, label){
   sel.style.backgroundColor=c;
   sel.style.color="#000";
   sel.style.borderColor="#000";
+
+  // Colour the whole table cell, not just the dropdown
+  const cell = sel.closest("td");
+  if (cell) cell.style.backgroundColor = c;
 }
 
 /* ---------- draw one map ---------- */
@@ -288,6 +292,8 @@ function buildFixedTable(){
 
       td1.appendChild(s1); td2.appendChild(s2);
       tr.appendChild(td1); tr.appendChild(td2);
+      colorizeSelect(s1, s1.value);
+      colorizeSelect(s2, s2.value);
 
       tr.addEventListener("mouseenter", () => highlight(row.name, true));
       tr.addEventListener("mouseleave", () => highlight(row.name, false));
