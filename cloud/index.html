@@ -61,6 +61,7 @@
       padding:6px 8px;
       border:2px solid #111;
       border-radius:12px;
+      font-size:14px !important;
       font-weight:700;
       background:#6fd0ff;
       color:#0b1b24;
@@ -202,6 +203,9 @@
         notesPrint.style.height = (notesPrint.scrollHeight || 0) + "px";
       }
 
+      // Start capture from the top of the page so nothing is offset
+      window.scrollTo(0, 0);
+
       // Turn on PDF mode styles
       document.body.classList.add("pdf-mode");
 
@@ -216,6 +220,11 @@
         const pill = document.createElement("div");
         pill.className = "pdf-pill";
         pill.textContent = sel.value || sel.options?.[sel.selectedIndex]?.text || "";
+        // Same colour as the selected option, and colour the whole cell
+        const col = sel.style.backgroundColor || (window.forecastColors || {})[sel.value] || "#fff";
+        pill.style.background = col;
+        const cell = sel.closest("td");
+        if (cell) cell.style.backgroundColor = col;
         sel.style.display = "none";
         sel.parentNode.appendChild(pill);
       });
@@ -234,6 +243,12 @@
           useCORS: true,
           backgroundColor: "#ffffff",
           logging: false,
+          // Fixes content being shifted to the left / cropped in the PDF:
+          // html2canvas lays the page out in a 794px-wide window, so the
+          // capture must start at x=0 instead of the element's on-screen offset.
+          x: 0,
+          y: 0,
+          scrollX: 0,
           scrollY: 0,
           windowWidth: 794
         },
