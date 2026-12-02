@@ -10,8 +10,9 @@
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 
-  <!-- html2pdf -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- PDF export: html2canvas + jsPDF (each bulletin page is captured separately) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
     /* Navigation Bar Styling (matches Fog Bulletin) */
@@ -53,15 +54,25 @@
       box-sizing: border-box !important;
     }
 
+    /* Header centred, straight table borders, compact rows (PDF only) */
+    body.pdf-mode .header { padding-right: 0 !important; }
+    body.pdf-mode .data-table {
+      border-collapse: collapse !important;
+      border-radius: 0 !important;
+      outline: none !important;
+    }
+    body.pdf-mode .data-table th,
+    body.pdf-mode .data-table td { padding: 4px 6px !important; }
+
     /* Pill shown in PDF (replaces select) */
     .pdf-pill {
       display:inline-block;
       width:100%;
       text-align:center;
-      padding:6px 8px;
+      padding:4px 8px;
       border:2px solid #111;
       border-radius:12px;
-      font-size:14px !important;
+      font-size:13px !important;
       font-weight:700;
       background:#6fd0ff;
       color:#0b1b24;
@@ -190,51 +201,26 @@
   <script src="app.js"></script>
 
   <script>
-    function downloadPDF() {
-      const original = document.getElementById("pdf-area");
-      if (!original) { alert("PDF area not found!"); return; }
+    // Prepare the copy of the page that html2canvas renders (the live page is untouched)
+    function preparePdfClone(doc, originals, notesValue) {
+      doc.body.classList.add("pdf-mode");
 
-      // Copy notes into print notes and expand height so it's fully captured
-      const notes = document.getElementById("notes");
-      const notesPrint = document.getElementById("notes-print");
-      if (notes && notesPrint) {
-        notesPrint.value = notes.value || "";
-        notesPrint.style.height = "auto";
-        notesPrint.style.height = (notesPrint.scrollHeight || 0) + "px";
+      const area = doc.getElementById("pdf-area");
+      if (area) {
+        area.style.cssText += ";width:794px;max-width:794px;margin:0;padding:0 16px;box-sizing:border-box;";
       }
 
-      // Start capture from the top of the page so nothing is offset
-      window.scrollTo(0, 0);
+      // No button / nav bar in the PDF
+      doc.querySelectorAll(".screen-only, nav").forEach(n => n.remove());
 
-      // Turn on PDF mode styles
-      document.body.classList.add("pdf-mode");
-
-      // Clone ONLY the pdf-area
-      const clone = original.cloneNode(true);
-
-      // Remove any script/style nodes if they ever got inside by mistake
-      clone.querySelectorAll("script, style").forEach(n => n.remove());
-
-      // Fixed A4-width layout so left and right margins are equal
-      clone.style.cssText += ";width:794px;max-width:794px;margin:0;padding:0 14px;box-sizing:border-box;";
-
-      // The Download button does not belong in the PDF
-      clone.querySelectorAll(".screen-only, button").forEach(n => n.remove());
-
-      // Maps: explicit size at their natural aspect ratio, centred
-      clone.querySelectorAll(".map-card svg").forEach(svg => {
-        svg.setAttribute("width", "720");
-        svg.setAttribute("height", String(Math.round(720 * 580 / 860)));
-        svg.style.cssText += ";display:block;margin:0 auto;";
-      });
-
-      // Replace selects with pills in the clone so selections show in PDF
-      clone.querySelectorAll("select").forEach(sel => {
-        const pill = document.createElement("div");
+      // Dropdowns -> coloured pills, and colour the whole cell
+      const copies = Array.from(doc.querySelectorAll("#forecast-table-body select"));
+      copies.forEach((sel, i) => {
+        const src = originals[i] || sel;
+        const col = src.style.backgroundColor || (window.forecastColors || {})[src.value] || "#fff";
+        const pill = doc.createElement("div");
         pill.className = "pdf-pill";
-        pill.textContent = sel.value || sel.options?.[sel.selectedIndex]?.text || "";
-        // Same colour as the selected option, and colour the whole cell
-        const col = sel.style.backgroundColor || (window.forecastColors || {})[sel.value] || "#fff";
+        pill.textContent = src.value;
         pill.style.background = col;
         const cell = sel.closest("td");
         if (cell) cell.style.backgroundColor = col;
@@ -242,45 +228,73 @@
         sel.parentNode.appendChild(pill);
       });
 
-      // Stage clone in viewport (invisible but rendered)
-      const staging = document.getElementById("pdf-staging");
-      staging.innerHTML = "";
-      staging.appendChild(clone);
+      // Maps: natural aspect ratio, centred
+      doc.querySelectorAll(".map-card svg").forEach(svg => {
+        svg.setAttribute("width", "680");
+        svg.setAttribute("height", String(Math.round(680 * 580 / 860)));
+        svg.style.cssText += ";display:block;margin:0 auto;";
+      });
 
-      const opt = {
-        margin: 0.25,
-        filename: "Cloud_Forecast_Bulletin.pdf",
-        image: { type: "jpeg", quality: 0.72 },
-        html2canvas: {
-          scale: 1.2,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-          logging: false,
-          // Fixes content being shifted to the left / cropped in the PDF:
-          // html2canvas lays the page out in a 794px-wide window, so the
-          // capture must start at x=0 instead of the element's on-screen offset.
-          x: 0,
-          y: 0,
-          scrollX: 0,
-          scrollY: 0,
-          width: 794,
-          windowWidth: 794
-        },
-        jsPDF: { unit: "in", format: "a4", orientation: "portrait", compress: true },
-        pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".map-card", ".card h3", "#notes-print-card"] }
-      };
+      // Notes: show all the text
+      const ta = doc.getElementById("notes");
+      if (ta) {
+        ta.value = notesValue;
+        ta.style.height = "auto";
+        ta.style.height = Math.max(220, ta.scrollHeight) + "px";
+      }
+    }
 
-      html2pdf().set(opt).from(clone).save()
-        .then(() => {
-          staging.innerHTML = "";
-          if (notesPrint) notesPrint.style.height = "";
-          document.body.classList.remove("pdf-mode");
-        })
-        .catch(() => {
-          staging.innerHTML = "";
-          if (notesPrint) notesPrint.style.height = "";
-          document.body.classList.remove("pdf-mode");
-        });
+    // Each bulletin page (#page1, #page2, #page3) becomes exactly one A4 page.
+    async function downloadPDF() {
+      if (!window.html2canvas || !window.jspdf) {
+        alert("PDF libraries could not be loaded. Check your internet connection and reload the page.");
+        return;
+      }
+
+      const pages = ["page1", "page2", "page3"].map(id => document.getElementById(id)).filter(Boolean);
+      const originals = Array.from(document.querySelectorAll("#forecast-table-body select"));
+      const notesValue = (document.getElementById("notes") || {}).value || "";
+      const btn = document.querySelector(".header .btn");
+      const btnText = btn ? btn.textContent : "";
+
+      if (btn) { btn.disabled = true; btn.textContent = "Preparing PDF…"; }
+      window.scrollTo(0, 0);
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: "in", format: "a4", orientation: "portrait", compress: true });
+        const M  = 0.25;                                   // page margin (in)
+        const PW = pdf.internal.pageSize.getWidth()  - 2 * M;
+        const PH = pdf.internal.pageSize.getHeight() - 2 * M;
+
+        for (let i = 0; i < pages.length; i++) {
+          const canvas = await html2canvas(pages[i], {
+            scale: 1.6,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+            logging: false,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: 794,
+            onclone: doc => preparePdfClone(doc, originals, notesValue)
+          });
+
+          // Fit the page inside the A4 area, keeping proportions, centred horizontally
+          let w = PW;
+          let h = PW * canvas.height / canvas.width;
+          if (h > PH) { h = PH; w = PH * canvas.width / canvas.height; }
+
+          if (i > 0) pdf.addPage();
+          pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", M + (PW - w) / 2, M, w, h, undefined, "FAST");
+        }
+
+        pdf.save("Cloud_Forecast_Bulletin.pdf");
+      } catch (err) {
+        console.error(err);
+        alert("Could not create the PDF. See the browser console for details.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = btnText; }
+      }
     }
   </script>
 
