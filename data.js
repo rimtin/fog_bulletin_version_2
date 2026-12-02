@@ -1,63 +1,26 @@
 /* ===========================================================
- * data.js — District-level Fog Bulletin (no icons)
+ * data.js — Sub-division-level Fog Bulletin (no icons)
  * ===========================================================
  */
 (function () {
   "use strict";
 
-  /* ---------- District list (used as “Sub Division” in table) ---------- */
-  // Each entry: { state, name }  (name = district)
+  /* ---------- Sub-division list ---------- */
+  // Each entry: { state, name }  (name = meteorological sub-division)
   const subdivisions = [
-    // Haryana
-    { state: "Haryana",        name: "Sirsa" },
-    { state: "Haryana",        name: "Hisar" },
-    { state: "Haryana",        name: "Fatehabad" },
+    { state: "Punjab",         name: "Punjab" },
 
-    // Punjab
-    { state: "Punjab",         name: "Mohali" },
-    { state: "Punjab",         name: "Ludhiana" },
-    { state: "Punjab",         name: "Patiala" },
-    { state: "Punjab",         name: "Firozpur" },
-    { state: "Punjab",         name: "Bathinda" },
-    { state: "Punjab",         name: "Barnala" },
-    { state: "Punjab",         name: "Faridkot" },
-    { state: "Punjab",         name: "Mansa" },
+    { state: "Rajasthan",      name: "West Rajasthan" },
+    { state: "Rajasthan",      name: "East Rajasthan" },
 
-    // Rajasthan
-    { state: "Rajasthan",      name: "Jodhpur" },
-    { state: "Rajasthan",      name: "Phalodi" },
-    { state: "Rajasthan",      name: "Nagaur" },
-    { state: "Rajasthan",      name: "Jaisalmer" },
-    { state: "Rajasthan",      name: "Barmer" },
-    { state: "Rajasthan",      name: "Banswara" },
-    { state: "Rajasthan",      name: "Pali" },
+    { state: "Gujarat",        name: "Saurashtra & Kachh" },
+    { state: "Gujarat",        name: "Gujarat region" },
 
-    // Gujarat
-    { state: "Gujarat",        name: "Jamnagar" },
-    { state: "Gujarat",        name: "Surendranagar" },
-    { state: "Gujarat",        name: "Rajkot" },
-    { state: "Gujarat",        name: "Ahmedabad" },
-    { state: "Gujarat",        name: "Bhavnagar" },
-    { state: "Gujarat",        name: "Gandhinagar" },
-    { state: "Gujarat",        name: "Kutch" },
-    { state: "Gujarat",        name: "Dahod" },
-    { state: "Gujarat",        name: "Sabarkantha" },
+    { state: "Uttar Pradesh",  name: "West Uttar Pradesh" },
+    { state: "Uttar Pradesh",  name: "East Uttar Pradesh" },
 
-    // Madhya Pradesh
-    { state: "Madhya Pradesh", name: "Raisen" },
-    { state: "Madhya Pradesh", name: "Sehore" },
-    { state: "Madhya Pradesh", name: "Vidisha" },
-    { state: "Madhya Pradesh", name: "Chhindwara" },
-    { state: "Madhya Pradesh", name: "Sagar" },
-    { state: "Madhya Pradesh", name: "Betul" },
-    { state: "Madhya Pradesh", name: "Guna" },
-    { state: "Madhya Pradesh", name: "Sidhi" },
-
-    // Uttar Pradesh
-    { state: "Uttar Pradesh",  name: "Prayagraj" },
-    { state: "Uttar Pradesh",  name: "Banda" },
-    { state: "Uttar Pradesh",  name: "Hamirpur" },
-    { state: "Uttar Pradesh",  name: "Fatehpur" }
+    { state: "Madhya Pradesh", name: "West Madhya Pradesh" },
+    { state: "Madhya Pradesh", name: "East Madhya Pradesh" }
   ].map(d => ({ ...d, id: `${d.state}:${d.name}` }));
 
   const subdivisionById = new Map(subdivisions.map(d => [d.id, d]));
