@@ -34,7 +34,7 @@ function buildCloudTable(){
   });
 }
 
-// ---- Forecast Table (Districts) ----
+// ---- Forecast Table (Sub divisions) ----
 function buildFixedTable(){
   const tbody = document.getElementById("forecast-table-body");
   if (!tbody) return;
@@ -69,7 +69,7 @@ function buildFixedTable(){
         tr.appendChild(tdState);
       }
 
-      // District
+      // Sub division
       const tdDist = document.createElement("td");
       tdDist.textContent = row.name;
       tr.appendChild(tdDist);
