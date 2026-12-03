@@ -20,7 +20,13 @@
     { state: "Uttar Pradesh",  name: "East Uttar Pradesh" },
 
     { state: "Madhya Pradesh", name: "West Madhya Pradesh" },
-    { state: "Madhya Pradesh", name: "East Madhya Pradesh" }
+    { state: "Madhya Pradesh", name: "East Madhya Pradesh" },
+
+    { state: "Haryana",        name: "Haryana" },
+
+    { state: "Bihar",          name: "Bihar" },
+
+    { state: "Assam",          name: "Assam" }
   ].map(d => ({ ...d, id: `${d.state}:${d.name}` }));
 
   const subdivisionById = new Map(subdivisions.map(d => [d.id, d]));
