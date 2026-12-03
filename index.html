@@ -11,6 +11,10 @@
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 
+  <!-- PDF export: html2canvas + jsPDF (each bulletin page is captured separately) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
   <style>
     /* Navigation Bar Styling (same as cloud bulletin) */
     .nav-btn {
@@ -22,6 +26,44 @@
     .nav-btn.active {
       background:#111827;
       color:#f9fafb;
+    }
+
+    /* ===== PDF MODE (applied only to the copy that is captured) ===== */
+    body.pdf-mode .header { padding-right: 0 !important; }
+    body.pdf-mode table { table-layout: fixed !important; }
+    body.pdf-mode .cloud-table th,
+    body.pdf-mode .cloud-table td { text-align: center; vertical-align: middle; padding: 6px 10px; font-size: 13px; }
+    body.pdf-mode .cloud-table th:nth-child(1) { width: 8% !important; }
+    body.pdf-mode .cloud-table th:nth-child(2) { width: 24% !important; }
+    body.pdf-mode .cloud-table th:nth-child(3) { width: 26% !important; }
+    body.pdf-mode .cloud-table th:nth-child(4) { width: 42% !important; }
+
+    body.pdf-mode .data-table {
+      border-collapse: collapse !important;
+      border-radius: 0 !important;
+      outline: none !important;
+    }
+    body.pdf-mode .data-table th,
+    body.pdf-mode .data-table td { padding: 4px 6px !important; text-align: center; vertical-align: middle; }
+    body.pdf-mode .data-table thead th:nth-child(1) { width: 8% !important; }
+    body.pdf-mode .data-table thead th:nth-child(2) { width: 20% !important; }
+    body.pdf-mode .data-table thead th:nth-child(3) { width: 24% !important; }
+    body.pdf-mode .data-table thead th:nth-child(4) { width: 24% !important; }
+    body.pdf-mode .data-table thead th:nth-child(5) { width: 24% !important; }
+
+    /* Pill shown in the PDF in place of the dropdown */
+    .pdf-pill {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      padding: 5px 6px;
+      border: 2px solid #000;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0b1b24;
+      line-height: 1.25;
     }
   </style>
 </head>
@@ -69,7 +111,7 @@
           </div>
         </div>
         <div class="actions">
-          <button class="btn screen-only" onclick="window.print()">Download / Print PDF</button>
+          <button class="btn screen-only" onclick="downloadPDF()">Download PDF</button>
         </div>
       </header>
 
@@ -113,6 +155,12 @@
         </div>
       </div>
 
+      <!-- PRINT-ONLY notes (filled from screen notes) -->
+      <div id="notes-print-card" class="card print-only">
+        <h3>Dialog / Notes</h3>
+        <textarea id="notes-print" class="notes-box" readonly></textarea>
+      </div>
+    </section>
 
     
     <!-- PAGE 3 – screen-only notes -->
@@ -124,6 +172,100 @@
     </section>
 
   </div>
+
+  <script>
+    // Prepare the copy of the page that html2canvas renders (the live page is untouched)
+    function preparePdfClone(doc, originals, notesValue) {
+      doc.body.classList.add("pdf-mode");
+
+      const area = doc.querySelector(".container");
+      if (area) {
+        area.style.cssText += ";width:794px;max-width:794px;margin:0;padding:0 16px;box-sizing:border-box;";
+      }
+
+      // No button / nav bar / print-only copy of the notes in the PDF
+      doc.querySelectorAll(".screen-only, .print-only, nav").forEach(n => n.remove());
+
+      // Dropdowns -> coloured pills, and colour the whole cell
+      const copies = Array.from(doc.querySelectorAll("#forecast-table-body select"));
+      copies.forEach((sel, i) => {
+        const src = originals[i] || sel;
+        const col = src.style.backgroundColor || (window.forecastColors || {})[src.value] || "#fff";
+        const pill = doc.createElement("div");
+        pill.className = "pdf-pill";
+        pill.textContent = src.value;
+        pill.style.background = col;
+        const cell = sel.closest("td");
+        if (cell) cell.style.backgroundColor = col;
+        sel.style.display = "none";
+        sel.parentNode.appendChild(pill);
+      });
+
+      // Notes: show all the text
+      // (a <textarea> is drawn on one line by html2canvas, so use a wrapping <div> instead)
+      const ta = doc.getElementById("notes");
+      if (ta) {
+        const box = doc.createElement("div");
+        box.className = ta.className;
+        box.textContent = notesValue;
+        box.style.cssText += ";white-space:pre-wrap;overflow-wrap:anywhere;height:auto;min-height:220px;overflow:visible;";
+        ta.parentNode.replaceChild(box, ta);
+      }
+    }
+
+    // Page 1 = classification + forecast table, page 2 = notes (2 A4 pages in total)
+    async function downloadPDF() {
+      if (!window.html2canvas || !window.jspdf) {
+        alert("PDF libraries could not be loaded. Check your internet connection and reload the page.");
+        return;
+      }
+
+      const pages = ["page1", "page3"].map(id => document.getElementById(id)).filter(Boolean);
+      const originals = Array.from(document.querySelectorAll("#forecast-table-body select"));
+      const notesValue = (document.getElementById("notes") || {}).value || "";
+      const btn = document.querySelector(".header .btn");
+      const btnText = btn ? btn.textContent : "";
+
+      if (btn) { btn.disabled = true; btn.textContent = "Preparing PDF…"; }
+      window.scrollTo(0, 0);
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: "in", format: "a4", orientation: "portrait", compress: true });
+        const M  = 0.25;                                   // page margin (in)
+        const PW = pdf.internal.pageSize.getWidth()  - 2 * M;
+        const PH = pdf.internal.pageSize.getHeight() - 2 * M;
+
+        for (let i = 0; i < pages.length; i++) {
+          const canvas = await html2canvas(pages[i], {
+            scale: 1.6,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+            logging: false,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: 794,
+            onclone: doc => preparePdfClone(doc, originals, notesValue)
+          });
+
+          // Fit the page inside the A4 area, keeping proportions, centred horizontally
+          let w = PW;
+          let h = PW * canvas.height / canvas.width;
+          if (h > PH) { h = PH; w = PH * canvas.width / canvas.height; }
+
+          if (i > 0) pdf.addPage();
+          pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", M + (PW - w) / 2, M, w, h, undefined, "FAST");
+        }
+
+        pdf.save("Fog_Forecast_Bulletin.pdf");
+      } catch (err) {
+        console.error(err);
+        alert("Could not create the PDF. See the browser console for details.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = btnText; }
+      }
+    }
+  </script>
 
   <!-- Fog data + logic -->
   <script src="data.js"></script>
